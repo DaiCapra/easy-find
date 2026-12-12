@@ -124,23 +124,25 @@ def test_tooltip_hides_when_mouse_leaves(addon):
     assert addon.tip_text() is None
 
 
-def test_leaving_entry_hides_at_once(addon):
+def test_entering_entry_shows_before_next_tick(addon):
     addon.set_friends(("Bob", "Westfall", True))
     addon.open_lfg()
     addon.list_player(1, "Bob")
-    frame = addon.hover(1)
-    frame.hooks.OnLeave(frame)
-    assert addon.tip_text() is None
-
-
-def test_entering_entry_shows_at_once(addon):
-    addon.set_friends(("Bob", "Westfall", True))
-    addon.open_lfg()
-    addon.list_player(1, "Bob")
-    frame = addon.hover(1)
-    frame.hooks.OnLeave(frame)
-    frame.hooks.OnEnter(frame)
+    addon.frame(1)                 # start a fresh tick window, mouse over nothing
+    addon.point_at(1)
+    addon.frame(0.01)              # well inside the tick window
     assert "Westfall" in addon.tip_text()
+
+
+def test_leaving_entry_hides_before_next_tick(addon):
+    addon.set_friends(("Bob", "Westfall", True))
+    addon.open_lfg()
+    addon.list_player(1, "Bob")
+    addon.point_at(1)
+    addon.frame(1)
+    addon.point_at(None)
+    addon.frame(0.01)
+    assert addon.tip_text() is None
 
 
 def test_switching_player_updates_before_next_tick(addon):
@@ -148,11 +150,8 @@ def test_switching_player_updates_before_next_tick(addon):
     addon.open_lfg()
     addon.list_player(1, "Bob")
     addon.list_player(2, "Ann")
-    addon.hover(1)
-    driver = addon.g.EasyFindDriver
-    driver.scripts.OnUpdate(driver, 1)    # start a fresh tick window
-    other = addon.t.New("Button")
-    other.resultID = 2
-    addon.t.focus = other
-    driver.scripts.OnUpdate(driver, 0.01)  # well inside the tick window
+    addon.point_at(1)
+    addon.frame(1)
+    addon.point_at(2)
+    addon.frame(0.01)
     assert "Duskwood" in addon.tip_text()

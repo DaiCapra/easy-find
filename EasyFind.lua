@@ -244,15 +244,14 @@ end
 
 local wasOpen = false
 
-function ns.HoveredIDChanged()
-    if not tip or not tip:IsShown() then return false end
-    local focus = Focus()
-    return (focus and ResultIDOf(focus)) ~= hoveredID
+local function LFGOpen()
+    local browse = LFGBrowseFrame or LFGListFrame
+    return browse and browse.IsVisible and browse:IsVisible()
 end
 
-function ns.Tick()
-    local browse = LFGBrowseFrame or LFGListFrame
-    local open = browse and browse.IsVisible and browse:IsVisible()
+-- `focus`: the frame under the mouse, when the caller already has it
+function ns.Tick(focus)
+    local open = LFGOpen()
     if open and not wasOpen and C_GuildInfo and C_GuildInfo.GuildRoster and IsInGuild and IsInGuild() then
         C_GuildInfo.GuildRoster()   -- fresh guild zones
     end
@@ -263,15 +262,12 @@ function ns.Tick()
     end
     if not open then return HideTip() end
 
-    local focus = Focus()
+    focus = focus or Focus()
     local id = focus and ResultIDOf(focus)
     if not id then return HideTip() end
     if not hooked[focus] and focus.HookScript then
         hooked[focus] = true
         focus:HookScript("OnMouseDown", OnEntryMouseDown)
-        -- leaving an entry clears the line at once, entering one fills it at once
-        focus:HookScript("OnLeave", HideTip)
-        focus:HookScript("OnEnter", function() ns.Tick() end)
     end
     local name, listedZone = ns.ResultPlayer(id)
     if not name then return HideTip() end
@@ -283,14 +279,16 @@ function ns.Tick()
 end
 
 local driver = CreateFrame("Frame", "EasyFindDriver")
-local elapsed = 0
+local elapsed, lastFocusID = 0, nil
 driver:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
-    -- moved to another entry: update now, so the old player's zone never shows on the new one
-    if elapsed < TICK and ns.HoveredIDChanged() then elapsed = TICK end
-    if elapsed < TICK then return end
-    elapsed = 0
-    ns.Tick()
+    -- the entry under the mouse is checked every frame, so entering, leaving or switching
+    -- updates at once; the zone text itself is refreshed every TICK
+    local focus = LFGOpen() and Focus() or nil
+    local id = focus and ResultIDOf(focus)
+    if elapsed < TICK and id == lastFocusID then return end
+    lastFocusID, elapsed = id, 0
+    ns.Tick(focus)
 end)
 driver:RegisterEvent("WHO_LIST_UPDATE")
 driver:SetScript("OnEvent", function(_, event)

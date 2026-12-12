@@ -40,15 +40,28 @@ class Addon:
     def open_lfg(self):
         self.g.LFGBrowseFrame.shown = True
 
-    def hover(self, result_id):
-        """Put the mouse over a child of the LFG entry for result_id and run one tick."""
+    def point_at(self, result_id):
+        """Put the mouse over a child of the LFG entry for result_id (None: over nothing)."""
+        if result_id is None:
+            self.t.focus = None
+            return None
         entry = self.t.New("Button")
         entry.resultID = result_id
         child = self.t.New("Frame")
         child.parent = entry
         self.t.focus = child
+        return child
+
+    def hover(self, result_id):
+        """point_at, then run one tick."""
+        child = self.point_at(result_id)
         self.tick()
         return child
+
+    def frame(self, dt):
+        """One rendered frame of dt seconds through the addon's OnUpdate driver."""
+        driver = self.g.EasyFindDriver
+        driver.scripts.OnUpdate(driver, dt)
 
     def shift_click(self, frame):
         self.t.shift = True
