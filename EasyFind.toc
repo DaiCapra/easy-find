@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: EasyFind
+## Version: 1.0
+## Notes: Shows which zone a player in Looking For Group is in
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+
+EasyFind.lua
