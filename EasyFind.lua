@@ -244,6 +244,12 @@ end
 
 local wasOpen = false
 
+function ns.HoveredIDChanged()
+    if not tip or not tip:IsShown() then return false end
+    local focus = Focus()
+    return (focus and ResultIDOf(focus)) ~= hoveredID
+end
+
 function ns.Tick()
     local browse = LFGBrowseFrame or LFGListFrame
     local open = browse and browse.IsVisible and browse:IsVisible()
@@ -263,6 +269,9 @@ function ns.Tick()
     if not hooked[focus] and focus.HookScript then
         hooked[focus] = true
         focus:HookScript("OnMouseDown", OnEntryMouseDown)
+        -- leaving an entry clears the line at once, entering one fills it at once
+        focus:HookScript("OnLeave", HideTip)
+        focus:HookScript("OnEnter", function() ns.Tick() end)
     end
     local name, listedZone = ns.ResultPlayer(id)
     if not name then return HideTip() end
@@ -277,6 +286,8 @@ local driver = CreateFrame("Frame", "EasyFindDriver")
 local elapsed = 0
 driver:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
+    -- moved to another entry: update now, so the old player's zone never shows on the new one
+    if elapsed < TICK and ns.HoveredIDChanged() then elapsed = TICK end
     if elapsed < TICK then return end
     elapsed = 0
     ns.Tick()
